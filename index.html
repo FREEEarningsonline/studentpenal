@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0A3A2A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>ABC Student LMS Portal</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- ==================== LOGIN SCREEN (NO GOOGLE LOGIN NEEDED) ==================== -->
+  <main id="loginScreen" class="login-shell">
+    <div class="login-card">
+      <!-- Left: Login Form + Public Quick Links -->
+      <section class="login-left">
+        <div class="login-brand">
+          <div class="login-crest" id="loginCrest">🎓</div>
+          <div>
+            <strong id="loginPortalTitle">Learning Management System</strong>
+            <small id="loginPortalSub">Student &amp; Teacher Portal • Live Cloud Sync</small>
+          </div>
+        </div>
+
+        <div class="role-switch" role="tablist" aria-label="Select portal role">
+          <button type="button" class="role-tab active" data-role="student" id="roleTabStudent">👨‍🎓 Student Login</button>
+          <button type="button" class="role-tab" data-role="teacher" id="roleTabTeacher">👩‍🏫 Teacher Login</button>
+        </div>
+
+        <div id="loginError" class="alert-box" hidden></div>
+
+        <form id="lmsLoginForm" class="login-form">
+          <label class="field-label">
+            <span id="loginIdLabel">Student ID</span>
+            <div class="input-wrap">
+              <span class="input-ico">👤</span>
+              <input id="loginIdInput" type="text" autocomplete="username" placeholder="e.g. STU-1042" required />
+            </div>
+          </label>
+
+          <label class="field-label">
+            <span>Password</span>
+            <div class="input-wrap">
+              <span class="input-ico">🔒</span>
+              <input id="loginPwdInput" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+              <button type="button" id="togglePwdBtn" class="eye-btn" aria-label="Show or hide password">👁️</button>
+            </div>
+          </label>
+
+          <div class="login-row-meta">
+            <button type="button" id="forgotPwdBtn" class="link-btn">Forgot Password?</button>
+            <button type="button" id="installPwaBtn" class="link-btn" hidden>💻 Install App</button>
+          </div>
+
+          <button id="loginSubmitBtn" class="btn btn-primary btn-lg btn-full" type="submit">
+            ➔ Sign In to LMS
+          </button>
+        </form>
+
+        <!-- Quick Links (Accessible before login) -->
+        <div class="quick-links-wrap">
+          <div class="ql-heading">Quick Links</div>
+          <div class="ql-grid">
+            <button type="button" class="ql-btn" id="qlDateSheetBtn">
+              <span class="ql-ico ql-rose">📅</span>
+              <span>Exam Datesheet</span>
+            </button>
+            <button type="button" class="ql-btn" id="qlNoticeBtn">
+              <span class="ql-ico ql-blue">🔔</span>
+              <span>Notice Board</span>
+              <em class="ql-badge" id="qlNoticeCount" hidden>0</em>
+            </button>
+            <button type="button" class="ql-btn" id="qlHandbookBtn">
+              <span class="ql-ico ql-emerald">📘</span>
+              <span>Student Handbook</span>
+            </button>
+          </div>
+        </div>
+
+        <footer class="login-footer">
+          <button type="button" class="link-btn tiny" id="qlContactBtn">📞 Contact Us</button>
+          <span>•</span>
+          <button type="button" class="link-btn tiny" id="qlHelpBtn">❓ Help &amp; Guide</button>
+        </footer>
+      </section>
+
+      <!-- Right: Motivational Quote & Institution Showcase Panel -->
+      <aside class="login-right">
+        <div class="quote-badge">📚 Digital Classroom • Anytime, Anywhere</div>
+        <h2>Learning Management<br />System</h2>
+        <p class="login-right-sub">
+          Supports both <strong>School Mode (Class 1–12)</strong> and <strong>College / University Mode (Semester &amp; CGPA)</strong> — controlled live by your institution's Admin Settings.
+        </p>
+
+        <blockquote class="login-quote">
+          “Education is a matter of life and death to our nation. The world is moving so fast that if you do not educate yourselves, you will not only be left behind but will be no more.”
+          <cite>— Quaid-e-Azam Muhammad Ali Jinnah</cite>
+        </blockquote>
+
+        <div class="login-features">
+          <span>✅ 4-Step Video Lessons &amp; Notes</span>
+          <span>✅ Assignments &amp; Timed Quizzes</span>
+          <span>✅ Live Grade Book &amp; CGPA Calc</span>
+          <span>✅ Attendance, Fees &amp; To-Do Calendar</span>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ==================== MAIN WORKSPACE (STUDENT OR TEACHER) ==================== -->
+  <div id="workspace" class="app-shell" hidden>
+    <div id="drawerBackdrop" class="drawer-backdrop"></div>
+
+    <!-- Dark Left Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="side-brand">
+        <div class="side-logo" id="sideSchoolLogo">🎓</div>
+        <div class="side-brand-text">
+          <strong id="sideSchoolName">ABC Learning LMS</strong>
+          <small id="sideModeLabel">Student Portal</small>
+        </div>
+      </div>
+
+      <div class="side-user-card" id="sideUserCard">
+        <div class="side-avatar" id="sideAvatar">S</div>
+        <div class="side-user-meta">
+          <strong id="sideUserName">Student Name</strong>
+          <small id="sideUserId">ID: -</small>
+        </div>
+      </div>
+
+      <nav id="sideNav" class="side-nav" aria-label="LMS Navigation"></nav>
+
+      <div class="side-footer">
+        <button id="sideRefreshBtn" class="side-action-btn" type="button">🔄 Sync Latest</button>
+        <button id="logoutBtn" class="side-logout-btn" type="button">⏻ Sign Out</button>
+      </div>
+    </aside>
+
+    <!-- Main Right Column -->
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuToggleBtn" class="icon-btn mobile-only" type="button" aria-label="Open menu">☰</button>
+          <button id="navBackBtn" class="icon-btn" type="button" aria-label="Go back" hidden title="Back">←</button>
+          <div class="topbar-titles">
+            <h1 id="pageHeading">My Courses</h1>
+            <p id="pageSubheading" class="tiny muted">Welcome to your Learning Management System</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <span id="modePill" class="mode-pill">🏫 School Mode</span>
+          <button id="topReportBtn" class="btn btn-sm btn-emerald desktop-only" type="button">📄 Academic Report</button>
+          <button id="notifBellBtn" class="icon-btn notif-btn" type="button" aria-label="Notifications">
+            🔔
+            <span id="notifCountBadge" class="notif-badge" hidden>0</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="contentHost" class="page-content"></main>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL HOST ==================== -->
+  <div id="modalBackdrop" class="modal-backdrop" hidden>
+    <div class="modal-card" id="modalCard">
+      <div class="modal-head">
+        <h3 id="modalTitle">Dialog</h3>
+        <button id="modalCloseBtn" class="icon-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST & PRINT MOUNT ==================== -->
+  <div id="toastHost" class="toast-host"></div>
+  <div id="printMount" class="print-mount"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
