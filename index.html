@@ -9,6 +9,130 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="stylesheet" href="./style.css" />
+
+  <style id="mobile-layout-fix">
+    @media (max-width: 768px) {
+      html,
+      body {
+        max-width: 100%;
+        overflow-x: hidden;
+      }
+
+      #workspace.app-shell,
+      #workspace .main-col {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+      }
+
+      /* Header hamesha upar rahe aur content is ke neeche se start ho */
+      #workspace .topbar {
+        position: sticky !important;
+        top: 0 !important;
+        left: auto !important;
+        right: auto !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 56px;
+        padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px !important;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        z-index: 30;
+        box-sizing: border-box;
+      }
+
+      #workspace .topbar-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        flex: 1 1 auto;
+      }
+
+      #workspace .topbar-titles {
+        min-width: 0;
+        flex: 1 1 auto;
+      }
+
+      #workspace #pageHeading {
+        font-size: 16px;
+        line-height: 1.25;
+        margin: 0;
+        word-break: break-word;
+      }
+
+      #workspace #pageSubheading {
+        margin: 2px 0 0;
+        line-height: 1.3;
+        word-break: break-word;
+      }
+
+      #workspace .topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+
+      /* Lesson content header ke bilkul neeche se shuru ho */
+      #workspace #contentHost.page-content {
+        position: relative;
+        margin-top: 0 !important;
+        padding: 14px 12px 24px !important;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        overflow-x: hidden;
+      }
+
+      #workspace #contentHost > *:first-child {
+        margin-top: 0;
+      }
+
+      #workspace #contentHost iframe,
+      #workspace #contentHost video,
+      #workspace #contentHost img {
+        max-width: 100%;
+      }
+
+      /* Universal Video Player mobile spacing */
+      #mda-youtube-widget {
+        width: calc(100% - 20px);
+        margin: 14px auto;
+        padding: 12px;
+      }
+
+      #mda-youtube-widget h2 {
+        font-size: 17px;
+        line-height: 1.35;
+      }
+    }
+
+    /* 360px, 375px aur 390px mobile screens ke liye extra spacing */
+    @media (max-width: 400px) {
+      #workspace .topbar {
+        padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px !important;
+      }
+
+      #workspace #contentHost.page-content {
+        padding: 12px 10px 20px !important;
+      }
+
+      #workspace .mode-pill {
+        font-size: 11px;
+        padding: 4px 8px;
+      }
+
+      #mda-youtube-widget {
+        width: calc(100% - 16px);
+        padding: 10px;
+      }
+    }
+  </style>
 </head>
 <body>
   <!-- ==================== LOGIN SCREEN (NO GOOGLE LOGIN NEEDED) ==================== -->
@@ -57,11 +181,11 @@
           <button id="loginSubmitBtn" class="btn btn-primary btn-lg btn-full" type="submit">
             ➔ Sign In to LMS
           </button>
-<a href="http://mda.page.gd/verify/" 
-   id="loginSubmitBtn" 
-   class="btn btn-primary btn-lg btn-full">
-   ➔ Register in to LMS
-</a>
+          <a href="http://mda.page.gd/verify/" 
+             id="loginRegisterBtn" 
+             class="btn btn-primary btn-lg btn-full">
+             ➔ Register in to LMS
+          </a>
         </form>
 
         <!-- Quick Links (Accessible before login) -->
@@ -113,387 +237,234 @@
       </aside>
     </div>
   </main>
-<style>
-#mda-youtube-widget {
-  background: #080d18;
-  color: #fff;
-  padding: 15px;
-  border-radius: 12px;
-  font-family: Arial, sans-serif;
-  width: 100%;
-  box-sizing: border-box;
-}
 
-#mda-youtube-widget * {
-  box-sizing: border-box;
-}
+  <!-- ==================== UNIVERSAL VIDEO PLAYER WIDGET ==================== -->
+  <style>
+  #mda-youtube-widget {
+    background: #080d18;
+    color: #fff;
+    padding: 15px;
+    border-radius: 12px;
+    font-family: Arial, sans-serif;
+    width: 100%;
+    max-width: 1040px;
+    margin: 20px auto;
+    box-sizing: border-box;
+  }
 
-#mda-youtube-widget .mda-heading {
-  text-align: center;
-  padding: 15px 5px;
-  background: #111b2e;
-  border-radius: 8px;
-}
+  #mda-youtube-widget * {
+    box-sizing: border-box;
+  }
 
-#mda-youtube-widget h2 {
-  color: #ff3333;
-  font-size: 21px;
-  margin: 0;
-}
+  #mda-youtube-widget .mda-heading {
+    text-align: center;
+    padding: 15px 5px;
+    background: #111b2e;
+    border-radius: 8px;
+  }
 
-#mda-youtube-widget p {
-  color: #aaa;
-  font-size: 13px;
-  margin: 8px 0 0;
-}
+  #mda-youtube-widget h2 {
+    color: #ff3333;
+    font-size: 21px;
+    margin: 0;
+  }
 
-#mda-youtube-widget .mda-info {
-  text-align: center;
-  color: #00e5a0;
-  padding: 14px 0;
-}
+  #mda-youtube-widget p {
+    color: #aaa;
+    font-size: 13px;
+    margin: 8px 0 0;
+  }
 
-#mda-youtube-widget button {
-  background: #e62117;
-  color: white;
-  border: none;
-  padding: 11px 20px;
-  border-radius: 6px;
-  font-weight: bold;
-  cursor: pointer;
-}
+  #mda-youtube-widget .mda-info {
+    text-align: center;
+    color: #00e5a0;
+    padding: 14px 0;
+  }
 
-#mda-youtube-widget button:hover {
-  background: #c81b12;
-}
+  #mda-youtube-widget button {
+    background: #e62117;
+    color: white;
+    border: none;
+    padding: 11px 20px;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+  }
 
-#mda-youtube-widget .mda-controls {
-  text-align: center;
-  margin-bottom: 15px;
-}
+  #mda-youtube-widget button:hover {
+    background: #c81b12;
+  }
 
-#mda-youtube-widget .mda-card {
-  background: #141e30;
-  border: 1px solid #283954;
-  border-radius: 9px;
-  overflow: hidden;
-}
+  #mda-youtube-widget .mda-controls {
+    text-align: center;
+    margin-bottom: 15px;
+  }
 
-#mda-youtube-widget .mda-card h3 {
-  padding: 10px;
-  margin: 0;
-  font-size: 14px;
-  color: white;
-}
+  #mda-youtube-widget .mda-card {
+    background: #141e30;
+    border: 1px solid #283954;
+    border-radius: 9px;
+    overflow: hidden;
+  }
 
-#mda-youtube-widget iframe,
-#mda-youtube-widget video {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  display: block;
-  border: none;
-  background: #000;
-}
+  #mda-youtube-widget .mda-card h3 {
+    padding: 10px;
+    margin: 0;
+    font-size: 14px;
+    color: white;
+  }
 
-#mda-youtube-widget .mda-footer {
-  text-align: center;
-  color: #888;
-  padding: 15px 0 5px;
-  font-size: 12px;
-}
-</style>
+  #mda-youtube-widget iframe,
+  #mda-youtube-widget video {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    display: block;
+    border: none;
+    background: #000;
+  }
 
-<div id="mda-youtube-widget">
+  #mda-youtube-widget .mda-footer {
+    text-align: center;
+    color: #888;
+    padding: 15px 0 5px;
+    font-size: 12px;
+  }
+  </style>
 
-  <div class="mda-heading">
-    <h2>▶ Amazon FBA &amp; FBM Short Introduction</h2>
-    <p>Universal Video Player</p>
+  <div id="mda-youtube-widget">
+
+    <div class="mda-heading">
+      <h2>▶ Amazon FBA &amp; FBM Short Introduction</h2>
+      <p>Universal Video Player</p>
+    </div>
+
+    <div class="mda-info">
+      Total Players: 1
+    </div>
+
+    <div class="mda-controls">
+      <button type="button" onclick="mdaReloadVideo()">
+        ↻ Reload Video
+      </button>
+    </div>
+
+    <div id="mda-video-grid"></div>
+
+    <div class="mda-footer">
+      Supports YouTube, Google Drive, Vimeo, MP4 &amp; Embed Links
+    </div>
+
   </div>
 
-  <div class="mda-info">
-    Total Players: 1
-  </div>
+  <script>
+  (function() {
 
-  <div class="mda-controls">
-    <button type="button" onclick="mdaReloadVideo()">
-      ↻ Reload Video
-    </button>
-  </div>
+    // Yahan koi bhi EK video link lagayein (YouTube, Google Drive, Vimeo, MP4, etc.)
+    const videoURL = "https://drive.google.com/file/d/1aot8XHtBAIl3hcuDqysV4aXGE_CQLQ1d/view?usp=drivesdk";
+    const videoTitle = "Video Player 1";
 
-  <div id="mda-video-grid"></div>
+    const grid = document.getElementById("mda-video-grid");
 
-  <div class="mda-footer">
-    Supports YouTube, Google Drive, Vimeo, MP4 &amp; Embed Links
-  </div>
+    function parseVideoLink(url) {
+      url = url.trim();
 
-</div>
+      // 1. Google Drive Link (/view ko automatic /preview mein convert karega)
+      const driveMatch = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([a-zA-Z0-9_-]+)/);
+      if (driveMatch) {
+        return {
+          type: "iframe",
+          src: "https://drive.google.com/file/d/" + driveMatch[1] + "/preview"
+        };
+      }
 
-<script>
-(function() {
+      // 2. YouTube Link (watch, youtu.be, shorts, embed, ya sirf 11-character ID)
+      const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      if (ytMatch) {
+        return {
+          type: "iframe",
+          src: "https://www.youtube.com/embed/" + ytMatch[1] + "?rel=0&playsinline=1"
+        };
+      }
+      if (/^[a-zA-Z0-9_-]{11}$/.test(url)) {
+        return {
+          type: "iframe",
+          src: "https://www.youtube.com/embed/" + url + "?rel=0&playsinline=1"
+        };
+      }
 
-  // Yahan koi bhi EK video link lagayein (YouTube, Google Drive, Vimeo, MP4, etc.)
-  const videoURL = "https://drive.google.com/file/d/1aot8XHtBAIl3hcuDqysV4aXGE_CQLQ1d/view?usp=drivesdk";
-  const videoTitle = "Video Player 1";
+      // 3. Vimeo Link
+      const vimeoMatch = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+      if (vimeoMatch) {
+        return {
+          type: "iframe",
+          src: "https://player.vimeo.com/video/" + vimeoMatch[1]
+        };
+      }
 
-  const grid = document.getElementById("mda-video-grid");
+      // 4. Dailymotion Link
+      const dmMatch = url.match(/(?:dailymotion\.com\/video\/|dai\.ly\/)([a-zA-Z0-9]+)/);
+      if (dmMatch) {
+        return {
+          type: "iframe",
+          src: "https://www.dailymotion.com/embed/video/" + dmMatch[1]
+        };
+      }
 
-  function parseVideoLink(url) {
-    url = url.trim();
+      // 5. Direct Video File (.mp4, .webm, .ogg, .mov)
+      if (/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url)) {
+        return {
+          type: "video",
+          src: url
+        };
+      }
 
-    // 1. Google Drive Link (/view ko automatic /preview mein convert karega)
-    const driveMatch = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([a-zA-Z0-9_-]+)/);
-    if (driveMatch) {
+      // 6. Koi bhi doosra embed link
       return {
         type: "iframe",
-        src: "https://drive.google.com/file/d/" + driveMatch[1] + "/preview"
-      };
-    }
-
-    // 2. YouTube Link (watch, youtu.be, shorts, embed, ya sirf 11-character ID)
-    const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-    if (ytMatch) {
-      return {
-        type: "iframe",
-        src: "https://www.youtube.com/embed/" + ytMatch[1] + "?rel=0&playsinline=1"
-      };
-    }
-    if (/^[a-zA-Z0-9_-]{11}$/.test(url)) {
-      return {
-        type: "iframe",
-        src: "https://www.youtube.com/embed/" + url + "?rel=0&playsinline=1"
-      };
-    }
-
-    // 3. Vimeo Link
-    const vimeoMatch = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
-    if (vimeoMatch) {
-      return {
-        type: "iframe",
-        src: "https://player.vimeo.com/video/" + vimeoMatch[1]
-      };
-    }
-
-    // 4. Dailymotion Link
-    const dmMatch = url.match(/(?:dailymotion\.com\/video\/|dai\.ly\/)([a-zA-Z0-9]+)/);
-    if (dmMatch) {
-      return {
-        type: "iframe",
-        src: "https://www.dailymotion.com/embed/video/" + dmMatch[1]
-      };
-    }
-
-    // 5. Direct Video File (.mp4, .webm, .ogg, .mov)
-    if (/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url)) {
-      return {
-        type: "video",
         src: url
       };
     }
 
-    // 6. Koi bhi doosra embed link
-    return {
-      type: "iframe",
-      src: url
-    };
-  }
+    function createPlayer() {
+      grid.innerHTML = "";
 
-  function createPlayer() {
-    grid.innerHTML = "";
+      const card = document.createElement("div");
+      card.className = "mda-card";
 
-    const card = document.createElement("div");
-    card.className = "mda-card";
+      const title = document.createElement("h3");
+      title.textContent = videoTitle;
+      card.appendChild(title);
 
-    const title = document.createElement("h3");
-    title.textContent = videoTitle;
-    card.appendChild(title);
+      const parsed = parseVideoLink(videoURL);
 
-    const parsed = parseVideoLink(videoURL);
+      if (parsed.type === "video") {
+        const video = document.createElement("video");
+        video.src = parsed.src;
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = "metadata";
+        card.appendChild(video);
+      } else {
+        const iframe = document.createElement("iframe");
+        iframe.src = parsed.src;
+        iframe.title = videoTitle;
+        iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
+        iframe.allowFullscreen = true;
+        iframe.loading = "lazy";
+        card.appendChild(iframe);
+      }
 
-    if (parsed.type === "video") {
-      const video = document.createElement("video");
-      video.src = parsed.src;
-      video.controls = true;
-      video.playsInline = true;
-      video.preload = "metadata";
-      card.appendChild(video);
-    } else {
-      const iframe = document.createElement("iframe");
-      iframe.src = parsed.src;
-      iframe.title = videoTitle;
-      iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
-      iframe.allowFullscreen = true;
-      iframe.loading = "lazy";
-      card.appendChild(iframe);
+      grid.appendChild(card);
     }
 
-    grid.appendChild(card);
-  }
+    window.mdaReloadVideo = function() {
+      createPlayer();
+    };
 
-  window.mdaReloadVideo = function() {
     createPlayer();
-  };
 
-  createPlayer();
-
-})();
-</script>
-  
-<style>
-#mda-youtube-widget {
-  background: #080d18;
-  color: #fff;
-  padding: 15px;
-  border-radius: 12px;
-  font-family: Arial, sans-serif;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-#mda-youtube-widget * {
-  box-sizing: border-box;
-}
-
-#mda-youtube-widget .mda-heading {
-  text-align: center;
-  padding: 15px 5px;
-  background: #111b2e;
-  border-radius: 8px;
-}
-
-#mda-youtube-widget h2 {
-  color: #ff3333;
-  font-size: 21px;
-  margin: 0;
-}
-
-#mda-youtube-widget p {
-  color: #aaa;
-  font-size: 13px;
-  margin: 8px 0 0;
-}
-
-#mda-youtube-widget .mda-info {
-  text-align: center;
-  color: #00e5a0;
-  padding: 14px 0;
-}
-
-#mda-youtube-widget button {
-  background: #e62117;
-  color: white;
-  border: none;
-  padding: 11px 20px;
-  border-radius: 6px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-#mda-youtube-widget .mda-controls {
-  text-align: center;
-  margin-bottom: 15px;
-}
-
-#mda-youtube-widget .mda-card {
-  background: #141e30;
-  border: 1px solid #283954;
-  border-radius: 9px;
-  overflow: hidden;
-}
-
-#mda-youtube-widget .mda-card h3 {
-  padding: 10px;
-  margin: 0;
-  font-size: 14px;
-  color: white;
-}
-
-#mda-youtube-widget iframe {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  display: block;
-  border: none;
-  background: #000;
-}
-
-#mda-youtube-widget .mda-footer {
-  text-align: center;
-  color: #888;
-  padding: 15px 0 5px;
-  font-size: 12px;
-}
-</style>
-
-<div id="mda-youtube-widget">
-
-  <div class="mda-heading">
-    <h2>▶ Amazon FBA & FBM Short Introduction </h2>
-    <p> Video Player</p>
-  </div>
-
-  <div class="mda-info">
-    Total Players: 1
-  </div>
-
-  <div class="mda-controls">
-    <button type="button" onclick="mdaReloadVideo()">
-      ↻ Reload Video
-    </button>
-  </div>
-
-  <div id="mda-video-grid"></div>
-
-  <div class="mda-footer">
-    Powered by YouTube Embedded Player
-  </div>
-
-</div>
-
-<script>
-(function() {
-
-  const videoID = "9Rfy-m6BsCk";
-  const grid = document.getElementById("mda-video-grid");
-
-  function createPlayer() {
-
-    grid.innerHTML = "";
-
-    const card = document.createElement("div");
-    card.className = "mda-card";
-
-    const title = document.createElement("h3");
-    title.textContent = "Video Player 1";
-
-    const iframe = document.createElement("iframe");
-
-    iframe.src =
-      "https://drive.google.com/file/d/1aot8XHtBAIl3hcuDqysV4aXGE_CQLQ1d/view?usp=drivesdk" +
-      videoID +
-      "?autoplay=0&mute=1&playsinline=1&rel=0";
-
-    iframe.title = "YouTube Video Player";
-
-    iframe.allow =
-      "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-
-    iframe.allowFullscreen = true;
-
-    iframe.loading = "lazy";
-
-    card.appendChild(title);
-    card.appendChild(iframe);
-
-    grid.appendChild(card);
-  }
-
-  window.mdaReloadVideo = function() {
-    createPlayer();
-  };
-
-  createPlayer();
-
-})();
-</script>
+  })();
+  </script>
 
   <!-- ==================== MAIN WORKSPACE (STUDENT OR TEACHER) ==================== -->
   <div id="workspace" class="app-shell" hidden>
