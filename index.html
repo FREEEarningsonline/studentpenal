@@ -57,15 +57,10 @@
           <button id="loginSubmitBtn" class="btn btn-primary btn-lg btn-full" type="submit">
             ➔ Sign In to LMS
           </button>
-          <a href="https://schoolmanagement.page.gd/STU/index.html?" 
+<a href="http://mda.page.gd/verify/" 
    id="loginSubmitBtn" 
    class="btn btn-primary btn-lg btn-full">
-   ➔ Create Student LMS Account 
-</a>
-          <a href="https://schoolmanagement.page.gd/MVA/index.html" 
-   id="loginSubmitBtn" 
-   class="btn btn-primary btn-lg btn-full">
-   ➔ 👨‍🏫 Register as a Teacher
+   ➔ Register in to LMS
 </a>
         </form>
 
@@ -118,6 +113,162 @@
       </aside>
     </div>
   </main>
+<style>
+#mda-youtube-widget {
+  background: #080d18;
+  color: #fff;
+  padding: 15px;
+  border-radius: 12px;
+  font-family: Arial, sans-serif;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#mda-youtube-widget * {
+  box-sizing: border-box;
+}
+
+#mda-youtube-widget .mda-heading {
+  text-align: center;
+  padding: 15px 5px;
+  background: #111b2e;
+  border-radius: 8px;
+}
+
+#mda-youtube-widget h2 {
+  color: #ff3333;
+  font-size: 21px;
+  margin: 0;
+}
+
+#mda-youtube-widget p {
+  color: #aaa;
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+
+#mda-youtube-widget .mda-info {
+  text-align: center;
+  color: #00e5a0;
+  padding: 14px 0;
+}
+
+#mda-youtube-widget button {
+  background: #e62117;
+  color: white;
+  border: none;
+  padding: 11px 20px;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#mda-youtube-widget .mda-controls {
+  text-align: center;
+  margin-bottom: 15px;
+}
+
+#mda-youtube-widget .mda-card {
+  background: #141e30;
+  border: 1px solid #283954;
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+#mda-youtube-widget .mda-card h3 {
+  padding: 10px;
+  margin: 0;
+  font-size: 14px;
+  color: white;
+}
+
+#mda-youtube-widget iframe {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  display: block;
+  border: none;
+  background: #000;
+}
+
+#mda-youtube-widget .mda-footer {
+  text-align: center;
+  color: #888;
+  padding: 15px 0 5px;
+  font-size: 12px;
+}
+</style>
+
+<div id="mda-youtube-widget">
+
+  <div class="mda-heading">
+    <h2>▶ Amazon FBA & FBM Short Introduction </h2>
+    <p> Video Player</p>
+  </div>
+
+  <div class="mda-info">
+    Total Players: 1
+  </div>
+
+  <div class="mda-controls">
+    <button type="button" onclick="mdaReloadVideo()">
+      ↻ Reload Video
+    </button>
+  </div>
+
+  <div id="mda-video-grid"></div>
+
+  <div class="mda-footer">
+    Powered by YouTube Embedded Player
+  </div>
+
+</div>
+
+<script>
+(function() {
+
+  const videoID = "9Rfy-m6BsCk";
+  const grid = document.getElementById("mda-video-grid");
+
+  function createPlayer() {
+
+    grid.innerHTML = "";
+
+    const card = document.createElement("div");
+    card.className = "mda-card";
+
+    const title = document.createElement("h3");
+    title.textContent = "Video Player 1";
+
+    const iframe = document.createElement("iframe");
+
+    iframe.src =
+      "https://drive.google.com/file/d/1aot8XHtBAIl3hcuDqysV4aXGE_CQLQ1d/view?usp=drivesdk" +
+      videoID +
+      "?autoplay=0&mute=1&playsinline=1&rel=0";
+
+    iframe.title = "YouTube Video Player";
+
+    iframe.allow =
+      "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+
+    iframe.allowFullscreen = true;
+
+    iframe.loading = "lazy";
+
+    card.appendChild(title);
+    card.appendChild(iframe);
+
+    grid.appendChild(card);
+  }
+
+  window.mdaReloadVideo = function() {
+    createPlayer();
+  };
+
+  createPlayer();
+
+})();
+</script>
 
   <!-- ==================== MAIN WORKSPACE (STUDENT OR TEACHER) ==================== -->
   <div id="workspace" class="app-shell" hidden>
