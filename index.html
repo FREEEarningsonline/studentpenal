@@ -238,7 +238,7 @@
     </div>
   </main>
 
-  <!-- ==================== UNIVERSAL VIDEO PLAYER WIDGET ==================== -->
+  <!-- ==================== UNIVERSAL MULTI-COURSE VIDEO PLAYER WIDGET ==================== -->
   <style>
   #mda-youtube-widget {
     background: #080d18;
@@ -300,6 +300,13 @@
     margin-bottom: 15px;
   }
 
+  /* Multiple courses ke liye responsive grid */
+  #mda-youtube-widget #mda-video-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 15px;
+  }
+
   #mda-youtube-widget .mda-card {
     background: #141e30;
     border: 1px solid #283954;
@@ -308,10 +315,11 @@
   }
 
   #mda-youtube-widget .mda-card h3 {
-    padding: 10px;
+    padding: 10px 12px;
     margin: 0;
     font-size: 14px;
     color: white;
+    line-height: 1.35;
   }
 
   #mda-youtube-widget iframe,
@@ -329,29 +337,36 @@
     padding: 15px 0 5px;
     font-size: 12px;
   }
+
+  @media (max-width: 640px) {
+    #mda-youtube-widget #mda-video-grid {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+  }
   </style>
 
   <div id="mda-youtube-widget">
 
     <div class="mda-heading">
-      <h2>▶ Amazon FBA &amp; FBM Short Introduction</h2>
-      <p>Universal Video Player</p>
+      <h2>▶ Course Video Lectures</h2>
+      <p>Universal Multi-Course Video Player</p>
     </div>
 
-    <div class="mda-info">
+    <div class="mda-info" id="mda-total-info">
       Total Players: 1
     </div>
 
     <div class="mda-controls">
       <button type="button" onclick="mdaReloadVideo()">
-        ↻ Reload Video
+        ↻ Reload Videos
       </button>
     </div>
 
     <div id="mda-video-grid"></div>
 
     <div class="mda-footer">
-      Supports YouTube, Google Drive, Vimeo, MP4 &amp; Embed Links
+      Supports Google Drive, YouTube, Vimeo, MP4 &amp; Embed Links
     </div>
 
   </div>
@@ -359,11 +374,28 @@
   <script>
   (function() {
 
-    // Yahan koi bhi EK video link lagayein (YouTube, Google Drive, Vimeo, MP4, etc.)
-    const videoURL = "https://drive.google.com/file/d/1aot8XHtBAIl3hcuDqysV4aXGE_CQLQ1d/view?usp=drivesdk";
-    const videoTitle = "Video Player 1";
+    // ========================================================
+    // YAHAN JITNE CHAHEIN UTNE COURSES ADD KAREIN
+    // Har course apne alag iframe player mein open hoga
+    // ========================================================
+    const courses = [
+      {
+        title: "Course 1: Amazon FBA & FBM Short Introduction",
+        url: "https://drive.google.com/file/d/1aot8XHtBAIl3hcuDqysV4aXGE_CQLQ1d/view?usp=drivesdk"
+      }
+      // Doosra course add karne ke liye upar } ke baad comma , lagayein aur neeche wali lines uncomment karein:
+      ,{
+       title: "Course 2: Draza introduction",
+         url: "https://drive.google.com/file/d/161Pe1DwGaszaWM0dmy6-pMhEZDnGPcvC/view?usp=drivesdk"
+      }
+      // ,{
+      //   title: "Course 3: YouTube Lecture",
+      //   url: "https://youtu.be/9Rfy-m6BsCk"
+      // }
+    ];
 
     const grid = document.getElementById("mda-video-grid");
+    const infoEl = document.getElementById("mda-total-info");
 
     function parseVideoLink(url) {
       url = url.trim();
@@ -425,43 +457,48 @@
       };
     }
 
-    function createPlayer() {
+    function createPlayers() {
       grid.innerHTML = "";
-
-      const card = document.createElement("div");
-      card.className = "mda-card";
-
-      const title = document.createElement("h3");
-      title.textContent = videoTitle;
-      card.appendChild(title);
-
-      const parsed = parseVideoLink(videoURL);
-
-      if (parsed.type === "video") {
-        const video = document.createElement("video");
-        video.src = parsed.src;
-        video.controls = true;
-        video.playsInline = true;
-        video.preload = "metadata";
-        card.appendChild(video);
-      } else {
-        const iframe = document.createElement("iframe");
-        iframe.src = parsed.src;
-        iframe.title = videoTitle;
-        iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
-        iframe.allowFullscreen = true;
-        iframe.loading = "lazy";
-        card.appendChild(iframe);
+      if (infoEl) {
+        infoEl.textContent = "Total Players: " + courses.length;
       }
 
-      grid.appendChild(card);
+      courses.forEach(function(course, index) {
+        const card = document.createElement("div");
+        card.className = "mda-card";
+
+        const title = document.createElement("h3");
+        title.textContent = course.title || ("Video Player " + (index + 1));
+        card.appendChild(title);
+
+        const parsed = parseVideoLink(course.url);
+
+        if (parsed.type === "video") {
+          const video = document.createElement("video");
+          video.src = parsed.src;
+          video.controls = true;
+          video.playsInline = true;
+          video.preload = "metadata";
+          card.appendChild(video);
+        } else {
+          const iframe = document.createElement("iframe");
+          iframe.src = parsed.src;
+          iframe.title = course.title || ("Video Player " + (index + 1));
+          iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
+          iframe.allowFullscreen = true;
+          iframe.loading = "lazy";
+          card.appendChild(iframe);
+        }
+
+        grid.appendChild(card);
+      });
     }
 
     window.mdaReloadVideo = function() {
-      createPlayer();
+      createPlayers();
     };
 
-    createPlayer();
+    createPlayers();
 
   })();
   </script>
