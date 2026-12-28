@@ -1,4 +1,4 @@
-const CACHE_NAME = "abc-student-lms-v3";
+const CACHE_NAME = "abc-student-lms-v4";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
