@@ -13,6 +13,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js";
 import {
   GRADING_SCHEME,
+  buildChallanPrintHtml,
   computeGradeInfo,
   courseGradient,
   daysRemaining,
@@ -20,6 +21,7 @@ import {
   esc,
   formatShortDate,
   getModeLabels,
+  isAfterDueDate,
   isSafeUrl,
   isWindowOpen,
   parseVideoEmbed,
@@ -33,6 +35,10 @@ import {
 let activeWatchTimer = null;
 let activeQuizTimer = null;
 
+export function hasActiveTimer() {
+  return Boolean(activeWatchTimer || activeQuizTimer);
+}
+
 export function clearActiveTimers() {
   if (activeWatchTimer) {
     clearInterval(activeWatchTimer);
@@ -41,6 +47,70 @@ export function clearActiveTimers() {
   if (activeQuizTimer) {
     clearInterval(activeQuizTimer);
     activeQuizTimer = null;
+  }
+}
+
+export function getCourseEnrollmentMeta(course, state) {
+  const map = state.session?.courseEnrollments || {};
+  const entry = map[course.id] || {};
+  const startDate = entry.startDate || course.startDate || "";
+  let endDate = entry.endDate || course.endDate || "";
+  if (!endDate && startDate && Number(course.durationMonths || 0) > 0) {
+    const dt = new Date(`${String(startDate).slice(0, 10)}T00:00:00`);
+    if (Number.isFinite(dt.getTime())) {
+      dt.setMonth(dt.getMonth() + Number(course.durationMonths));
+      endDate = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    }
+  }
+  const remDays = endDate ? daysRemaining(endDate) : null;
+  const expired = Boolean(endDate && isAfterDueDate(endDate));
+  const locked = Boolean(expired && state.lmsConfig?.autoLockExpiredCourses);
+  return { startDate, endDate, remDays, expired, locked };
+}
+
+async function maybeIssueCourseDiploma(course, state, lessons, progMap) {
+  if (!course?.diplomaEligible || !lessons.length) return;
+  const allDone = lessons.every((l) => isLessonCompleted(progMap.get(l.id)));
+  if (!allDone) return;
+
+  const uid = state.session?.schoolUid;
+  const stuKey = state.session?.studentDocId || state.session?.studentId || "";
+  if (!uid || !stuKey) return;
+
+  const docId = `dip_${stuKey}_${course.id}`.replace(/[^a-zA-Z0-9_-]/g, "_");
+  const existing = (state.diplomas || []).find((d) => d.id === docId || (d.studentDocId === stuKey && d.courseId === course.id));
+  if (existing && existing.status === "Issued") return;
+
+  const issueMode = state.lmsConfig?.diplomaIssueMode === "manual" ? "manual" : "auto";
+  const nextStatus = issueMode === "auto" ? "Issued" : "Pending Approval";
+  const durLabel = course.durationLabel || (course.durationMonths ? `${course.durationMonths} Month${Number(course.durationMonths) > 1 ? "s" : ""} Course` : "Short Course");
+
+  await setDoc(doc(db, "users", uid, "lmsDiplomas", docId), {
+    studentDocId: stuKey,
+    studentPortalId: String(state.session?.studentId || "").toUpperCase(),
+    studentName: state.session?.studentName || "Student",
+    fatherName: state.session?.fatherName || "",
+    rollNo: state.session?.rollNo || "",
+    photoUrl: state.session?.photoUrl || "",
+    courseId: course.id,
+    courseCode: course.code || "CRS",
+    courseTitle: course.title || "Certificate Course",
+    durationMonths: Number(course.durationMonths || 3),
+    durationLabel: durLabel,
+    syllabusTopics: course.syllabusTopics || "",
+    lessonsCompleted: lessons.length,
+    serialNo: existing?.serialNo || `DIP-${Date.now().toString().slice(-6)}`,
+    status: nextStatus,
+    issuedAtLabel: nextStatus === "Issued" ? todayStr() : (existing?.issuedAtLabel || ""),
+    requestedAtLabel: todayStr(),
+    updatedAt: serverTimestamp(),
+    createdAt: existing?.createdAt || serverTimestamp(),
+  }, { merge: true });
+
+  if (nextStatus === "Issued") {
+    showToast("🎓 All lectures complete! Your Course Diploma is ready in Diplomas & Certs!");
+  } else {
+    showToast("🎓 All lectures complete! Diploma request sent to Admin for approval.");
   }
 }
 
@@ -180,23 +250,26 @@ export function renderStudentCourses(host, state, ctx) {
       <div class="courses-grid">
         ${courses.map((c, idx) => {
           const st = computeCourseStats(c, state, subs, progMap);
+          const meta = getCourseEnrollmentMeta(c, state);
+          const isShort = c.courseType === "short_course" || Number(c.durationMonths || 0) > 0;
           return `
             <article class="course-card">
               <div class="course-head" style="background:${courseGradient(c, idx)};">
                 <div>
-                  <span class="course-code">${esc(c.code || "CRS")}</span>
+                  <span class="course-code">${esc(c.code || "CRS")}${isShort ? ` • ${Number(c.durationMonths || 3)}M Course` : ""}</span>
                   <h3>${esc(c.title)}</h3>
                 </div>
-                <span class="course-meta-pill">${Number(c.creditHours || L.defaultCredit)} ${esc(L.creditsShort)}</span>
+                <span class="course-meta-pill">${meta.locked ? "🔒 Expired" : `${Number(c.creditHours || L.defaultCredit)} ${esc(L.creditsShort)}`}</span>
               </div>
               <div class="course-body">
                 <div class="course-teacher-row">
                   <div class="teacher-mini-avatar">${esc((c.teacherName || "T").charAt(0).toUpperCase())}</div>
                   <div>
                     <strong style="font-size:13.5px;display:block;">${esc(c.teacherName || `Assigned ${L.teacherLabel}`)}</strong>
-                    <small class="muted">${esc(c.className || state.session?.className || "")} • ${st.lessons.length} Lessons</small>
+                    <small class="muted">${esc(c.className || state.session?.className || "")} • ${st.lessons.length} Lessons${c.diplomaEligible ? " • 🏆 Diploma" : ""}</small>
                   </div>
                 </div>
+                ${meta.endDate ? `<div class="tiny muted">${meta.expired ? `⏱️ Duration ended ${formatShortDate(meta.endDate)}` : `⏳ Active until ${formatShortDate(meta.endDate)} (${meta.remDays}d left)`}</div>` : ""}
                 <div class="progress-row">
                   <div class="progress-top">
                     <span>Lecture Progress</span>
@@ -207,7 +280,7 @@ export function renderStudentCourses(host, state, ctx) {
               </div>
               <div class="course-actions-grid">
                 <button class="c-act-btn" data-cact="lessons" data-cid="${esc(c.id)}">
-                  <span class="c-act-ico">🎬</span><span>Lessons</span>
+                  <span class="c-act-ico">${meta.locked ? "🔒" : "🎬"}</span><span>Lessons</span>
                 </button>
                 <button class="c-act-btn" data-cact="assignments" data-cid="${esc(c.id)}">
                   <span class="c-act-ico">📝</span><span>Assignments</span>
@@ -402,7 +475,22 @@ export function renderLessonViewer(host, state, ctx) {
     const existingIdx = state.lessonProgress.findIndex((p) => p.lessonId === currentLesson.id && p.studentDocId === stuKey);
     if (existingIdx >= 0) state.lessonProgress[existingIdx] = { ...state.lessonProgress[existingIdx], ...merged };
     else state.lessonProgress.push(merged);
+    if (merged.completed) {
+      progMap.set(currentLesson.id, merged);
+      await maybeIssueCourseDiploma(course, state, lessons, progMap);
+    }
   };
+
+  const courseMeta = getCourseEnrollmentMeta(course, state);
+  if (courseMeta.locked) {
+    host.querySelector("#lessonStepBody").innerHTML = `
+      <div class="empty-state">
+        <div class="es-ico">🔒</div>
+        <h3>Course Duration Completed (${esc(formatShortDate(courseMeta.endDate))})</h3>
+        <p class="muted">Your enrollment window for this course has ended. Earned diplomas and certificates remain saved in <strong>Diplomas &amp; Certs</strong>.</p>
+      </div>`;
+    return;
+  }
 
   const body = host.querySelector("#lessonStepBody");
   if (step === "pre" || step === "post") {
@@ -553,7 +641,11 @@ export function renderStudentAssignments(host, state, ctx) {
             ${rows.map((a, idx) => {
               const c = courses.find((x) => x.id === a.courseId);
               const sub = subs.find((s) => s.itemType === "assignment" && s.itemId === a.id);
-              const win = isWindowOpen(a.startDate, a.dueDate);
+              const pastDue = isAfterDueDate(a.dueDate);
+              const canSubmit = !pastDue && state.lmsConfig.allowStudentSubmissions !== false;
+              const win = isWindowOpen(a.startDate, a.dueDate, Boolean(a.openImmediately));
+              const badgeLabel = pastDue ? "Closed" : (win.state === "Upcoming" ? `Open (Due ${formatShortDate(a.dueDate)})` : "Open");
+              const badgeCls = pastDue ? "p-rose" : (win.state === "Upcoming" ? "p-amber" : "p-emerald");
               return `
                 <tr>
                   <td>${idx + 1}</td>
@@ -566,17 +658,17 @@ export function renderStudentAssignments(host, state, ctx) {
                       ${isSafeUrl(a.solutionUrl) ? `<a class="btn btn-sm btn-outline" href="${safeHref(a.solutionUrl)}" target="_blank" rel="noopener noreferrer">✅ Solution</a>` : ""}
                     </div>
                   </td>
-                  <td>${esc(formatShortDate(a.dueDate))}<div><span class="pill ${pillClass(win.state)}">${esc(win.state)}</span></div></td>
+                  <td>${esc(formatShortDate(a.dueDate))}<div><span class="pill ${badgeCls}">${esc(badgeLabel)}</span></div></td>
                   <td><strong>${Number(a.totalMarks || 0)}</strong></td>
                   <td>
                     ${sub ? `
                       <span class="pill p-emerald">Submitted</span>
                       <div class="tiny muted">${esc(formatShortDate(sub.submittedAtLabel || sub.submittedAt))}</div>
                       ${isSafeUrl(sub.fileUrl) ? `<a class="link-btn tiny" href="${safeHref(sub.fileUrl)}" target="_blank" rel="noopener noreferrer">View File ↗</a>` : ""}
-                      ${win.open && !sub.graded ? `<div><button class="btn btn-sm btn-outline" data-sub-assign="${esc(a.id)}" style="margin-top:4px;">Update</button></div>` : ""}
-                    ` : (win.open && state.lmsConfig.allowStudentSubmissions !== false
+                      ${canSubmit && !sub.graded ? `<div><button class="btn btn-sm btn-outline" data-sub-assign="${esc(a.id)}" style="margin-top:4px;">Update</button></div>` : ""}
+                    ` : (canSubmit
                       ? `<button class="btn btn-sm btn-primary" data-sub-assign="${esc(a.id)}">📤 Submit</button>`
-                      : `<span class="pill p-rose">Not Submitted</span>`)}
+                      : `<span class="pill p-rose">Deadline Passed</span>`)}
                   </td>
                   <td>
                     ${sub?.graded ? `<strong>${sub.obtainedMarks} / ${Number(a.totalMarks || 0)}</strong> <span class="pill p-emerald">Graded</span><div class="tiny muted">${esc(sub.teacherComments || "")}</div>`
@@ -680,7 +772,12 @@ export function renderStudentQuizzes(host, state, ctx) {
             ${rows.map((q, idx) => {
               const c = courses.find((x) => x.id === q.courseId);
               const sub = subs.find((s) => s.itemType === "quiz" && s.itemId === q.id);
-              const win = isWindowOpen(q.startDate, q.endDate);
+              const win = isWindowOpen(q.startDate, q.endDate, Boolean(q.openImmediately));
+              const statusPill = win.open
+                ? `<span class="pill p-amber">No MCQs</span>`
+                : win.state === "Upcoming"
+                  ? `<span class="pill p-amber">Opens ${esc(formatShortDate(q.startDate))}</span>`
+                  : `<span class="pill p-rose">Closed</span>`;
               return `
                 <tr>
                   <td>${idx + 1}</td>
@@ -692,7 +789,7 @@ export function renderStudentQuizzes(host, state, ctx) {
                     ${sub ? `<span class="pill p-emerald">Attempted</span> <strong>${sub.obtainedMarks} / ${sub.totalMarks}</strong><div class="tiny muted">${esc(formatShortDate(sub.submittedAtLabel))}</div>`
                       : (win.open && (q.questions || []).length
                         ? `<button class="btn btn-sm btn-primary" data-start-quiz="${esc(q.id)}">▶ Start Quiz</button>`
-                        : `<span class="pill ${win.open ? "p-amber" : "p-rose"}">${win.open ? "No MCQs" : "Closed"}</span>`)}
+                        : statusPill)}
                   </td>
                 </tr>`;
             }).join("") || `<tr><td colspan="6" class="muted">No quizzes scheduled yet.</td></tr>`}
@@ -1052,13 +1149,14 @@ export function renderStudentAttendance(host, state) {
 }
 
 /* ==================== 7. ACCOUNT BOOK (FEE CHALLANS) ==================== */
-export function renderStudentFees(host, state) {
+export function renderStudentFees(host, state, ctx) {
   clearActiveTimers();
   const cur = state.session?.currency || "PKR";
   const fees = state.studentFees || [];
   const total = fees.reduce((a, f) => a + Number(f.feeAmount || 0), 0);
   const paid = fees.reduce((a, f) => a + Number(f.paidAmount || 0), 0);
   const balance = Math.max(0, total - paid);
+  const challanCfg = state.lmsConfig?.challanConfig || {};
 
   host.innerHTML = `
     <div class="kpi-grid">
@@ -1068,7 +1166,9 @@ export function renderStudentFees(host, state) {
     </div>
 
     <div class="card">
-      <div class="card-head"><h3>Fee Account Book &amp; Challans</h3></div>
+      <div class="card-head">
+        <div><h3>Fee Account Book &amp; Challans</h3><span class="tiny muted">Print Single-Copy Institute Slip or 4-Copy Bank Challan</span></div>
+      </div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Category</th><th>Date</th><th>Method</th><th>Payable</th><th>Paid</th><th>Status</th><th>Challan</th></tr></thead>
@@ -1081,7 +1181,7 @@ export function renderStudentFees(host, state) {
                 <td>${cur} ${Number(f.feeAmount || 0).toLocaleString()}</td>
                 <td>${cur} ${Number(f.paidAmount || 0).toLocaleString()}</td>
                 <td><span class="pill ${pillClass(f.status)}">${esc(f.status || "Pending")}</span></td>
-                <td><button class="btn btn-sm btn-outline" data-print-fee="${esc(f.id)}">🖨️ Print</button></td>
+                <td><button class="btn btn-sm btn-primary" data-print-fee="${esc(f.id)}">🖨️ Print Challan</button></td>
               </tr>`).join("") || `<tr><td colspan="7" class="muted">No fee challans found for your account.</td></tr>`}
           </tbody>
         </table>
@@ -1093,20 +1193,36 @@ export function renderStudentFees(host, state) {
     b.onclick = () => {
       const f = fees.find((x) => x.id === b.dataset.printFee);
       if (!f) return;
-      triggerPrint(`
-        <div class="a4-sheet">
-          <div class="a4-header"><h2>${esc(state.session.schoolName || "ABC School")}</h2><div class="tiny muted">Student Fee Challan / Receipt</div></div>
-          <p><strong>Student:</strong> ${esc(state.session.studentName)} &nbsp;|&nbsp; <strong>ID:</strong> ${esc(state.session.studentId)} &nbsp;|&nbsp; <strong>Class:</strong> ${esc(state.session.className)}</p>
-          <table><tbody>
-            <tr><td><strong>Category</strong></td><td>${esc(f.category)}</td></tr>
-            <tr><td><strong>Date</strong></td><td>${esc(f.dateStr)}</td></tr>
-            <tr><td><strong>Payable Amount</strong></td><td>${cur} ${Number(f.feeAmount || 0).toLocaleString()}</td></tr>
-            <tr><td><strong>Paid Amount</strong></td><td>${cur} ${Number(f.paidAmount || 0).toLocaleString()}</td></tr>
-            <tr><td><strong>Method</strong></td><td>${esc(f.method)}</td></tr>
-            <tr><td><strong>Status</strong></td><td>${esc(f.status)}</td></tr>
-          </tbody></table>
-        </div>
-      `);
+      const doPrintWith = (templateType) => {
+        triggerPrint(buildChallanPrintHtml({
+          schoolName: state.session?.schoolName || "Institute",
+          tagline: state.lmsConfig?.tagline || "",
+          address: state.lmsConfig?.campusAddress || "",
+          phone: state.lmsConfig?.campusPhone || "",
+          logoUrl: state.session?.schoolLogoUrl || "",
+          currency: cur,
+          student: state.session,
+          fee: f,
+          cfg: { ...challanCfg, templateType },
+        }));
+      };
+      if (ctx?.openModal) {
+        const defType = challanCfg.templateType === "4copy" ? "4copy" : "single";
+        ctx.openModal(`Print Fee Challan — ${f.category || "Tuition Fee"}`, `
+          <div class="form-stack">
+            <p class="tiny muted">Select challan format to print / Save as PDF:</p>
+            <div class="grid-2-sm">
+              <button type="button" class="btn ${defType === "single" ? "btn-primary" : "btn-outline"}" id="prSingleChallan">🧾 Single-Copy Institute Challan</button>
+              <button type="button" class="btn ${defType === "4copy" ? "btn-emerald" : "btn-outline"}" id="pr4CopyChallan">🏦 4-Copy Bank Challan (A4)</button>
+            </div>
+          </div>
+        `, (root) => {
+          root.querySelector("#prSingleChallan").onclick = () => { ctx.closeModal(); doPrintWith("single"); };
+          root.querySelector("#pr4CopyChallan").onclick = () => { ctx.closeModal(); doPrintWith("4copy"); };
+        });
+      } else {
+        doPrintWith(challanCfg.templateType || "single");
+      }
     };
   });
 }
