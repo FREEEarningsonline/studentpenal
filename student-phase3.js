@@ -15,6 +15,7 @@ import {
   setDoc,
 } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js";
 import {
+  buildDiplomaCertificateHtml,
   db,
   esc,
   formatShortDate,
@@ -23,8 +24,9 @@ import {
   pillClass,
   showToast,
   todayStr,
+  triggerPrint,
 } from "./lms-shared.js";
-import { clearActiveTimers } from "./student-views.js";
+import { clearActiveTimers, getCourseEnrollmentMeta } from "./student-views.js";
 
 function studentCoursesFor(state) {
   const stuId = state.session?.studentDocId || "";
@@ -81,7 +83,9 @@ export function renderStudentGdb(host, state, ctx) {
           s.itemType === "gdb" && s.itemId === g.id &&
           (s.studentDocId === stuKey || String(s.studentPortalId || "").toUpperCase() === stuPortal)
         );
-        const win = isWindowOpen(g.startDate, g.endDate);
+        const win = isWindowOpen(g.startDate, g.endDate, Boolean(g.openImmediately));
+        const closedLabel = win.state === "Upcoming" ? `Opens ${formatShortDate(g.startDate)}` : "Window Closed";
+        const closedCls = win.state === "Upcoming" ? "p-amber" : "p-rose";
         return `
           <article class="gdb-card">
             <div class="card-head" style="margin-bottom:8px;">
@@ -103,7 +107,7 @@ export function renderStudentGdb(host, state, ctx) {
                   <span class="tiny muted">on ${esc(formatShortDate(sub.submittedAtLabel))}</span>
                   <div class="tiny" style="margin-top:4px;color:#334155;"><strong>Your Response:</strong> ${esc(sub.textAnswer || "")}</div>
                   ${sub.graded ? `<div class="gdb-grade-box"><strong>Score: ${sub.obtainedMarks} / ${Number(g.totalMarks || 0)}</strong> <span class="pill p-emerald">Graded</span> ${sub.teacherComments ? `<div class="tiny">${esc(sub.teacherComments)}</div>` : ""}</div>` : `<div class="tiny muted" style="margin-top:4px;">Awaiting instructor grading...</div>`}
-                ` : `<span class="pill ${win.open ? "p-amber" : "p-rose"}">${win.open ? "Not Submitted Yet" : "Window Closed"}</span>`}
+                ` : `<span class="pill ${win.open ? "p-amber" : closedCls}">${win.open ? "Not Submitted Yet" : esc(closedLabel)}</span>`}
               </div>
               <div class="chip-bar">
                 ${win.open && !sub?.graded && state.lmsConfig.allowStudentSubmissions !== false ? `
@@ -568,4 +572,125 @@ export function renderStudentCourseSelection(host, state, ctx) {
     }, { merge: true });
     showToast(`${L.courseLabel} selection submitted for Admin approval!`);
   };
+}
+
+/* ==================== 6. SHORT COURSES & COURSE DIPLOMAS ==================== */
+export function renderStudentDiplomas(host, state, ctx) {
+  clearActiveTimers();
+  const stuKey = stuKeyOf(state);
+  const stuPortal = stuPortalOf(state);
+  const courses = studentCoursesFor(state);
+  const shortOrDiplomaCourses = courses.filter((c) => c.diplomaEligible || c.courseType === "short_course" || Number(c.durationMonths || 0) > 0);
+
+  const myDiplomas = (state.diplomas || []).filter((d) =>
+    d.studentDocId === stuKey ||
+    (stuPortal && String(d.studentPortalId || "").toUpperCase() === stuPortal)
+  );
+
+  const progs = state.lessonProgress.filter((p) =>
+    p.studentDocId === stuKey || (stuPortal && String(p.studentPortalId || "").toUpperCase() === stuPortal)
+  );
+
+  host.innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3>🏆 Earned Diplomas &amp; Course Certificates (${myDiplomas.filter((d) => d.status === "Issued").length})</h3>
+          <span class="tiny muted">Complete all verified lectures of a diploma-eligible course to earn or request your official certificate</span>
+        </div>
+      </div>
+
+      ${myDiplomas.length ? `
+        <div class="courses-grid" style="margin-bottom:18px;">
+          ${myDiplomas.map((d) => {
+            const issued = d.status === "Issued";
+            return `
+              <article class="course-card">
+                <div class="course-head" style="background:${issued ? "linear-gradient(135deg,#4C1D95,#7C3AED)" : "linear-gradient(135deg,#B45309,#D97706)"};">
+                  <div>
+                    <span class="course-code">${esc(d.serialNo || "CERT")} • ${esc(d.durationLabel || `${d.durationMonths || 3}M`)}</span>
+                    <h3>${esc(d.courseTitle)}</h3>
+                  </div>
+                  <span class="course-meta-pill">${esc(d.status || "Pending Approval")}</span>
+                </div>
+                <div class="course-body">
+                  <div class="tiny"><strong>Student:</strong> ${esc(d.studentName)} ${d.fatherName ? `(${esc(d.fatherName)})` : ""}</div>
+                  <div class="tiny muted">Modules Covered: ${esc(d.syllabusTopics || `${d.lessonsCompleted || 0} Lessons Completed`)}</div>
+                  <div class="tiny muted">${issued ? `Issued on ${esc(formatShortDate(d.issuedAtLabel))}` : `Requested on ${esc(formatShortDate(d.requestedAtLabel))} — awaiting Admin approval`}</div>
+                  <div style="margin-top:auto;">
+                    ${issued ? `<button class="btn btn-primary" style="width:100%;" data-print-dip="${esc(d.id)}">🖨️ Print / Download Diploma PDF</button>` : `<span class="pill p-amber">Pending Admin Approval</span>`}
+                  </div>
+                </div>
+              </article>`;
+          }).join("")}
+        </div>
+      ` : `<div class="notice-item"><p>No diplomas earned yet. Complete all lectures in a diploma-eligible course below to unlock your certificate.</p></div>`}
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3>🎓 Short Courses &amp; Certificate Programs (${shortOrDiplomaCourses.length})</h3>
+          <span class="tiny muted">Track course duration, active window &amp; lecture completion toward diploma eligibility</span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Course</th><th>Duration</th><th>Window</th><th>Progress</th><th>Diploma Eligibility</th><th>Action</th></tr></thead>
+          <tbody>
+            ${shortOrDiplomaCourses.map((c) => {
+              const lessons = state.lessons.filter((l) => l.courseId === c.id);
+              const doneCnt = lessons.filter((l) => {
+                const p = progs.find((x) => x.lessonId === l.id);
+                return Boolean(p && (p.completed || (p.preDone && p.videoDone && p.readingDone && p.postDone)));
+              }).length;
+              const pct = lessons.length ? Math.round((doneCnt * 100) / lessons.length) : 0;
+              const meta = getCourseEnrollmentMeta(c, state);
+              const dip = myDiplomas.find((d) => d.courseId === c.id);
+              return `
+                <tr>
+                  <td><code>${esc(c.code || "CRS")}</code> <strong>${esc(c.title)}</strong>${c.syllabusTopics ? `<div class="tiny muted">${esc(c.syllabusTopics)}</div>` : ""}</td>
+                  <td>${esc(c.durationLabel || `${Number(c.durationMonths || 3)} Month(s)`)}</td>
+                  <td class="tiny">${meta.startDate ? esc(formatShortDate(meta.startDate)) : "-"} → ${meta.endDate ? esc(formatShortDate(meta.endDate)) : "Open"}</td>
+                  <td><strong>${doneCnt}/${lessons.length}</strong> (${pct}%)</td>
+                  <td>
+                    ${dip ? `<span class="pill ${pillClass(dip.status)}">${esc(dip.status)}</span>` : (c.diplomaEligible ? `<span class="pill p-blue">Diploma Eligible</span>` : `<span class="pill p-amber">Certificate N/A</span>`)}
+                  </td>
+                  <td><button class="btn btn-sm btn-outline" data-dip-go="${esc(c.id)}">${meta.locked ? "🔒 Locked" : "🎬 Lessons"}</button></td>
+                </tr>`;
+            }).join("") || `<tr><td colspan="6" class="muted">No short courses or diploma programs assigned yet.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  host.querySelectorAll("[data-print-dip]").forEach((b) => {
+    b.onclick = () => {
+      const dip = myDiplomas.find((x) => x.id === b.dataset.printDip);
+      if (!dip) return;
+      triggerPrint(buildDiplomaCertificateHtml({
+        schoolName: state.session?.schoolName || "Institute",
+        address: state.lmsConfig?.campusAddress || "",
+        phone: state.lmsConfig?.campusPhone || "",
+        email: state.lmsConfig?.campusEmail || "",
+        logoUrl: state.session?.schoolLogoUrl || "",
+        principalName: state.lmsConfig?.principalName || "Principal / Director",
+        diploma: {
+          ...dip,
+          fatherName: dip.fatherName || state.session?.fatherName || "",
+          photoUrl: dip.photoUrl || state.session?.photoUrl || "",
+        },
+        accentColor: state.lmsConfig?.diplomaAccentColor || "#4C1D95",
+      }));
+    };
+  });
+
+  host.querySelectorAll("[data-dip-go]").forEach((b) => {
+    b.onclick = () => {
+      state.selectedCourseId = b.dataset.dipGo;
+      state.selectedLessonId = "";
+      ctx.navigate("lessons");
+    };
+  });
 }
