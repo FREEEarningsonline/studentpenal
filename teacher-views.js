@@ -357,6 +357,10 @@ function openAssignModal(existing, course, state, ctx) {
         <label>Question File URL <input type="url" name="questionUrl" value="${esc(a.questionUrl)}" placeholder="https://drive.google.com/..." /></label>
       </div>
       <label>Solution File URL (optional — post after deadline) <input type="url" name="solutionUrl" value="${esc(a.solutionUrl)}" /></label>
+      <label style="flex-direction:row;align-items:center;gap:8px;font-weight:600;">
+        <input type="checkbox" name="openImmediately" style="width:auto;" ${a.openImmediately !== false ? "checked" : ""} />
+        Allow immediate submission before Start Date
+      </label>
       <div class="modal-actions">
         <button type="button" class="btn btn-outline" id="cancelAsBtn">Cancel</button>
         <button type="submit" class="btn btn-emerald">Save Assignment</button>
@@ -376,6 +380,7 @@ function openAssignModal(existing, course, state, ctx) {
         totalMarks: Number(fd.get("totalMarks") || 20),
         questionUrl: String(fd.get("questionUrl") || "").trim(),
         solutionUrl: String(fd.get("solutionUrl") || "").trim(),
+        openImmediately: fd.get("openImmediately") === "on",
         updatedAt: serverTimestamp(),
       };
       if (existing) {
@@ -446,6 +451,10 @@ export function renderTeacherQuizzes(host, state, ctx) {
         <label>MCQ Questions (1 per line: Question | Opt1 | Opt2 | Opt3 | Opt4 | CorrectNum 1-4) *
           <textarea name="mcqs" rows="5" required placeholder="Capital of Pakistan? | Lahore | Islamabad | Karachi | Quetta | 2"></textarea>
         </label>
+        <label style="flex-direction:row;align-items:center;gap:8px;font-weight:600;">
+          <input type="checkbox" name="openImmediately" style="width:auto;" />
+          Open quiz immediately (ignore Start Date if scheduled ahead)
+        </label>
         <div class="modal-actions">
           <button type="button" class="btn btn-outline" id="cancelQzBtn">Cancel</button>
           <button type="submit" class="btn btn-emerald">Publish Quiz</button>
@@ -465,6 +474,7 @@ export function renderTeacherQuizzes(host, state, ctx) {
           endDate: String(fd.get("endDate") || todayStr()),
           durationMinutes: Number(fd.get("durationMinutes") || 10),
           totalMarks: Number(fd.get("totalMarks") || questions.length),
+          openImmediately: fd.get("openImmediately") === "on",
           questions,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
@@ -745,6 +755,10 @@ function openGdbModal(existing, course, state, ctx) {
         <label>End Date * <input type="date" name="endDate" value="${esc(g.endDate || todayStr())}" required /></label>
       </div>
       <label>Total Marks * <input type="number" name="totalMarks" min="1" value="${Number(g.totalMarks || 10)}" required /></label>
+      <label style="flex-direction:row;align-items:center;gap:8px;font-weight:600;">
+        <input type="checkbox" name="openImmediately" style="width:auto;" ${g.openImmediately ? "checked" : ""} />
+        Open GDB immediately (ignore future Start Date)
+      </label>
       <div class="modal-actions">
         <button type="button" class="btn btn-outline" id="cancelGdbMdlBtn">Cancel</button>
         <button type="submit" class="btn btn-emerald">Save GDB Topic</button>
@@ -762,6 +776,7 @@ function openGdbModal(existing, course, state, ctx) {
         startDate: String(fd.get("startDate") || todayStr()),
         endDate: String(fd.get("endDate") || todayStr()),
         totalMarks: Number(fd.get("totalMarks") || 10),
+        openImmediately: fd.get("openImmediately") === "on",
         updatedAt: serverTimestamp(),
       };
       if (existing) {
