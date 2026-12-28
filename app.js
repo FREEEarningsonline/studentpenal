@@ -27,6 +27,7 @@ import {
 } from "./lms-shared.js";
 import {
   clearActiveTimers,
+  hasActiveTimer,
   renderStudentAnnouncements,
   renderStudentAssignments,
   renderStudentAttendance,
@@ -59,6 +60,7 @@ import {
 } from "./student-phase2.js";
 import {
   renderStudentCourseSelection,
+  renderStudentDiplomas,
   renderStudentGdb,
   renderStudentMdb,
   renderStudentServices,
@@ -77,6 +79,7 @@ const STUDENT_NAV = [
   { id: "grades", icon: "📊", label: "Grade Book & Calc" },
   { id: "attendance", icon: "✅", label: "Attendance" },
   { id: "fees", icon: "💳", label: "Account Book (Fees)" },
+  { id: "diplomas", icon: "🏆", label: "Diplomas & Certs" },
   { id: "selection", icon: "✅", label: "Course Selection" },
   { id: "datesheet", icon: "🎫", label: "Datesheet & Slip" },
   { id: "schedule", icon: "🕒", label: "Lecture Schedule" },
@@ -118,6 +121,7 @@ const state = {
   serviceRequests: [],
   tickets: [],
   courseSelections: [],
+  diplomas: [],
   mdbMineOnly: false,
   ticketSearch: "",
   studentAttendance: [],
@@ -333,8 +337,10 @@ function startLiveSync() {
   const watch = (colName, handler) => {
     unsubs.push(onSnapshot(collection(db, "users", uid, colName), (snap) => {
       handler(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-      renderCurrentView();
-    }, () => {}));
+      if (!hasActiveTimer()) renderCurrentView();
+    }, (err) => {
+      console.warn(`Live sync warning [${colName}]:`, err?.message || err);
+    }));
   };
 
   // School settings + Dual Mode toggle (`educationMode`: school | college)
@@ -348,12 +354,14 @@ function startLiveSync() {
       state.lmsConfig = {
         ...state.lmsConfig,
         ...(d.lmsConfig || {}),
+        tagline: d.tagline || state.lmsConfig.tagline || "",
         campusPhone: d.phone || state.lmsConfig.campusPhone || "",
+        campusEmail: d.email || state.lmsConfig.campusEmail || "",
         campusAddress: d.address || state.lmsConfig.campusAddress || "",
         educationMode: d.lmsConfig?.educationMode || d.educationMode || state.session.educationMode || "school",
       };
       updateChrome();
-      renderCurrentView();
+      if (!hasActiveTimer()) renderCurrentView();
     }
   }));
 
@@ -389,6 +397,7 @@ function startLiveSync() {
   watch("lmsServiceRequests", (arr) => { state.serviceRequests = arr; });
   watch("lmsTickets", (arr) => { state.tickets = arr; });
   watch("lmsCourseSelections", (arr) => { state.courseSelections = arr; });
+  watch("lmsDiplomas", (arr) => { state.diplomas = arr; });
   watch("communications", (arr) => {
     state.globalNotices = arr.filter((c) => /all|student|parent|teacher/i.test(c.audience || ""));
     const badge = document.getElementById("notifCountBadge");
@@ -527,6 +536,7 @@ function renderCurrentView() {
     calendar: ["To Do Calendar", "Track upcoming assignments, quizzes & fee deadlines"],
     progress: ["Progress & Analytics", "Attendance donut, completion progress & Pre vs Post comparison"],
     grades: [L.scoreHeading, `Live grades & ${L.calcTitle}`],
+    diplomas: ["Diplomas & Short Courses", "Track course durations & print verified completion certificates"],
     attendance: ["Attendance Register", "View daily present/absent records"],
     fees: ["Account Book & Fee Challans", "Billed fees, paid receipts & printable challans"],
     selection: [`${L.courseLabel} Selection Window`, "Choose subjects/courses when Admin opens enrollment"],
@@ -564,8 +574,9 @@ function renderCurrentView() {
     case "calendar": return renderStudentCalendar(host, state, ctx);
     case "progress": return renderStudentProgress(host, state);
     case "grades": return renderStudentGrades(host, state, ctx);
+    case "diplomas": return renderStudentDiplomas(host, state, ctx);
     case "attendance": return renderStudentAttendance(host, state);
-    case "fees": return renderStudentFees(host, state);
+    case "fees": return renderStudentFees(host, state, ctx);
     case "selection": return renderStudentCourseSelection(host, state, ctx);
     case "datesheet": return renderStudentDatesheet(host, state);
     case "schedule": return renderStudentSchedule(host, state);
